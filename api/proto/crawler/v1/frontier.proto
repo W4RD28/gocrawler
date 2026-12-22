@@ -1,0 +1,35 @@
+syntax = "proto3";
+package crawler.v1;
+
+option go_package = "github.com/W4RD28/gocrawler/gen/go/crawler/v1;crawlerv1";
+
+service FrontierService {
+  // Workers request the next polite URL to crawl
+  rpc GetNextURL(WorkerInfo) returns (CrawlTarget);
+  // Workers report completion status and any newly discovered outbound links
+  rpc ReportResult(CrawlResult) returns (Ack);
+}
+
+message WorkerInfo {
+  string worker_id = 1;
+}
+
+message CrawlTarget {
+  string url = 1;
+  string domain = 2;
+  int32 depth = 3;
+  // True if the queue is temporarily empty or rate-limited
+  bool should_wait = 4;
+  int32 wait_ms = 5;
+}
+
+message CrawlResult {
+  string url = 1;
+  int32 status_code = 2;
+  repeated string discovered_urls = 3;
+  string error_message = 4;
+}
+
+message Ack {
+  bool ok = 1;
+}

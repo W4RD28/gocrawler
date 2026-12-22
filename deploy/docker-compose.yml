@@ -1,0 +1,89 @@
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.0.0
+    container_name: gocrawler-es
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf http://localhost:9200/_cluster/health || exit 1",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:9.0.0
+    container_name: gocrawler-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  frontier:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: frontier
+    env_file:
+      - ../.env
+    environment:
+      - GRPC_FRONTIER_PORT=${GRPC_FRONTIER_PORT}
+      - SEED_URLS=${SEED_URLS}
+      - DOMAIN_DELAY=${DOMAIN_DELAY}
+      - MAX_DEPTH=${MAX_DEPTH}
+    ports:
+      - "${GRPC_FRONTIER_PORT}:${GRPC_FRONTIER_PORT}"
+
+  indexer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: indexer
+    env_file:
+      - ../.env
+    environment:
+      - GRPC_INDEXER_PORT=${GRPC_INDEXER_PORT}
+      - HTTP_PORT=${HTTP_PORT}
+      # Override localhost -> Docker service name
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - ELASTICSEARCH_INDEX=${ELASTICSEARCH_INDEX}
+    ports:
+      - "${GRPC_INDEXER_PORT}:${GRPC_INDEXER_PORT}"
+      - "${HTTP_PORT}:${HTTP_PORT}"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  crawler:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: crawler
+    env_file:
+      - ../.env
+    environment:
+      # Override localhost -> Docker service names
+      - FRONTIER_ADDR=frontier:${GRPC_FRONTIER_PORT}
+      - INDEXER_ADDR=indexer:${GRPC_INDEXER_PORT}
+      - WORKER_CONCURRENCY=${WORKER_CONCURRENCY}
+    depends_on:
+      - frontier
+      - indexer
+
+volumes:
+  es_data:

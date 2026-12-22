@@ -1,0 +1,23 @@
+syntax = "proto3";
+package crawler.v1;
+
+option go_package = "github.com/W4RD28/gocrawler/gen/go/crawler/v1;crawlerv1";
+
+service IndexerService {
+  // Client-streaming RPC so workers can push parsed pages in batches
+  rpc StreamPages(stream PageDocument) returns (IndexSummary);
+}
+
+message PageDocument {
+  string url = 1;
+  string domain = 2;
+  string title = 3;
+  string content = 4;
+  repeated string tags = 5;
+  int64 crawled_at_unix = 6;
+}
+
+message IndexSummary {
+  int32 indexed_count = 1;
+  int32 failed_count = 2;
+}
