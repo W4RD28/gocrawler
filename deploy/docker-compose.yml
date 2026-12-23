@@ -85,5 +85,15 @@ services:
       - frontier
       - indexer
 
+  web:
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - indexer
+    restart: unless-stopped
+
 volumes:
   es_data:

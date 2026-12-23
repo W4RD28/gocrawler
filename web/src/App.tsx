@@ -5,8 +5,6 @@ import { ResultCard } from "./components/ResultCard";
 import type { SearchResponse, SearchResult } from "./types";
 import { ThemeToggle } from "./components/ThemeToggle";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
-
 export default function App() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -18,7 +16,7 @@ export default function App() {
     setError(null);
     try {
       const res = await fetch(
-        `${API_BASE}/api/search?q=${encodeURIComponent(query)}`
+        `/api/search?q=${encodeURIComponent(query)}`
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: SearchResponse = await res.json();
